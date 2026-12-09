@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Blein Lang (.bln) - Playground Oficial</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --accent: #38bdf8;
+      --accent-hover: #0284c7;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); display: flex; flex-direction: column; min-height: 100vh; }
+    header { padding: 1.5rem 2rem; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }
+    .logo { font-size: 1.5rem; font-weight: bold; color: var(--accent); }
+    .logo span { color: var(--text); font-size: 0.9rem; background: var(--panel); padding: 3px 8px; border-radius: 6px; margin-left: 8px; }
+    .btn { background: var(--accent); color: #0f172a; border: none; padding: 0.6rem 1.2rem; border-radius: 8px; font-weight: bold; cursor: pointer; text-decoration: none; font-size: 0.95rem; transition: 0.2s; }
+    .btn:hover { background: var(--accent-hover); color: white; }
+    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+    main { flex: 1; max-width: 1100px; width: 100%; margin: 0 auto; padding: 2rem 1rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+    @media (max-width: 768px) { main { grid-template-columns: 1fr; } }
+    .box { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; display: flex; flex-direction: column; overflow: hidden; }
+    .box-header { padding: 0.8rem 1rem; background: rgba(0,0,0,0.2); border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; font-size: 0.9rem; color: var(--muted); }
+    textarea { flex: 1; min-height: 340px; background: transparent; border: none; color: #e2e8f0; padding: 1rem; font-family: 'Consolas', monospace; font-size: 1rem; line-height: 1.5; resize: vertical; outline: none; }
+    #consola { flex: 1; min-height: 340px; padding: 1rem; font-family: 'Consolas', monospace; font-size: 0.95rem; line-height: 1.5; overflow-y: auto; white-space: pre-wrap; color: #4ade80; }
+    .error { color: #f87171; }
+    .toolbar { display: flex; gap: 0.5rem; }
+    footer { text-align: center; padding: 1.5rem; color: var(--muted); font-size: 0.85rem; border-top: 1px solid var(--border); }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">⚡ Blein Lang <span>.bln v1.0</span></div>
+  <div class="toolbar">
+    <button class="btn btn-outline" onclick="cargarEjemplo()">Cargar Juego</button>
+    <a class="btn" href="./releases/latest" target="_blank">⬇ Descargar blein.exe</a>
+  </div>
+</header>
+
+<main>
+  <div class="box">
+    <div class="box-header">
+      <span>📄 programa.bln</span>
+      <button class="btn" onclick="ejecutarBlein()">▶ Ejecutar</button>
+    </div>
+    <textarea id="editor" spellcheck="false">// Escribe tu código Blein aquí
+decir "¡Hola desde el navegador!"
+preguntar nombre "¿Cómo te llamas?"
+decir "Bienvenido a Blein, " + nombre
+
+azar numero entre 1 y 10
+decir "Tu número de la suerte es: " + numero
+repetir 3 veces decir "🚀 ¡Blein funciona online!"</textarea>
+  </div>
+
+  <div class="box">
+    <div class="box-header">
+      <span>💻 Consola de salida</span>
+      <button class="btn btn-outline" style="padding: 0.3rem 0.7rem; font-size: 0.8rem;" onclick="limpiarConsola()">Limpiar</button>
+    </div>
+    <div id="consola">Presiona "▶ Ejecutar" para correr tu código...</div>
+  </div>
+</main>
+
+<footer>
+  Lenguaje de programación Blein (.bln) — Creado desde cero.
+</footer>
+
+<script>
+  const consola = document.getElementById("consola");
+  const editor = document.getElementById("editor");
+
+  function imprimir(texto, esError = false) {
+    const linea = document.createElement("div");
+    if (esError) linea.className = "error";
+    linea.textContent = texto;
+    consola.appendChild(linea);
+    consola.scrollTop = consola.scrollHeight;
+  }
+
+  function limpiarConsola() {
+    consola.innerHTML = "";
+  }
+
+  function evaluarExpresion(expr, vars) {
+    const keys = Object.keys(vars);
+    const values = Object.values(vars);
+    const fn = new Function(...keys, `return (${expr});`);
+    return fn(...values);
+  }
+
+  function ejecutarLinea(linea, numLinea, vars) {
+    linea = linea.trim();
+    if (!linea || linea.startsWith("//")) return;
+
+    // 1. preguntar variable "mensaje"
+    if (linea.startsWith("preguntar ")) {
+      const resto = linea.slice(10).trim();
+      const espacioIdx = resto.indexOf(" ");
+      const nombreVar = espacioIdx === -1 ? resto : resto.slice(0, espacioIdx);
+      const msgExpr = espacioIdx === -1 ? '""' : resto.slice(espacioIdx + 1).trim();
+      const mensaje = evaluarExpresion(msgExpr, vars);
+      const resp = prompt(mensaje) ?? "";
+      vars[nombreVar] = !isNaN(resp) && resp.trim() !== "" ? Number(resp) : resp;
+      imprimir(`> ${mensaje} ${resp}`);
+    }
+    // 2. decir expresion
+    else if (linea.startsWith("decir ")) {
+      const expr = linea.slice(6).trim();
+      try {
+        imprimir(evaluarExpresion(expr, vars));
+      } catch {
+        imprimir(`[Error línea ${numLinea}]: No pude evaluar '${expr}'`, true);
+      }
+    }
+    // 3. azar variable entre min y max
+    else if (linea.startsWith("azar ")) {
+      try {
+        const p = linea.split(/\s+/);
+        const min = Number(evaluarExpresion(p[3], vars));
+        const max = Number(evaluarExpresion(p[5], vars));
+        vars[p[1]] = Math.floor(Math.random() * (max - min + 1)) + min;
+      } catch {
+        imprimir(`[Error línea ${numLinea}]: Usa -> azar variable entre 1 y 10`, true);
+      }
+    }
+    // 4. si condicion entonces accion
+    else if (linea.startsWith("si ") && linea.includes(" entonces ")) {
+      const [cond, accion] = linea.slice(3).split(" entonces ");
+      try {
+        if (evaluarExpresion(cond.trim(), vars)) {
+          ejecutarLinea(accion.trim(), numLinea, vars);
+        }
+      } catch {
+        imprimir(`[Error línea ${numLinea}]: Condición inválida '${cond}'`, true);
+      }
+    }
+    // 5. repetir N veces accion
+    else if (linea.startsWith("repetir ") && linea.includes(" veces ")) {
+      const [cant, accion] = linea.slice(8).split(" veces ");
+      try {
+        const veces = Number(evaluarExpresion(cant.trim(), vars));
+        for (let i = 0; i < veces; i++) {
+          ejecutarLinea(accion.trim(), numLinea, vars);
+        }
+      } catch {
+        imprimir(`[Error línea ${numLinea}]: No pude repetir '${cant}'`, true);
+      }
+    }
+    // 6. variable = valor
+    else if (linea.includes("=")) {
+      const eqIdx = linea.indexOf("=");
+      const nombre = linea.slice(0, eqIdx).trim();
+      const valor = linea.slice(eqIdx + 1).trim();
+      try {
+        vars[nombre] = evaluarExpresion(valor, vars);
+      } catch {
+        imprimir(`[Error línea ${numLinea}]: No pude guardar '${nombre}'`, true);
+      }
+    }
+    else {
+      imprimir(`[Error línea ${numLinea}]: No reconozco -> '${linea}'`, true);
+    }
+  }
+
+  function ejecutarBlein() {
+    limpiarConsola();
+    const vars = {};
+    const lineas = editor.value.split("\n");
+    lineas.forEach((linea, index) => {
+      ejecutarLinea(linea, index + 1, vars);
+    });
+  }
+
+  function cargarEjemplo() {
+    editor.value = `// Minijuego de adivinanza en Blein
+decir "--- ADIVINA EL NÚMERO (1 AL 5) ---"
+azar secreto entre 1 y 5
+preguntar intento "¿Qué número crees que es?"
+
+si intento == secreto entonces decir "🎉 ¡GANASTE! Era el " + secreto
+si intento != secreto entonces decir "❌ Fallaste, el número era " + secreto`;
+    limpiarConsola();
+    imprimir("Ejemplo cargado. Presiona '▶ Ejecutar'.");
+  }
+</script>
+
+</body>
+</html>
